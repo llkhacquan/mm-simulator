@@ -72,7 +72,7 @@ export const STRATEGY_INFO: Record<StrategyType, StrategyInfo> = {
     name: 'Grid Trading',
     summary: 'Equal-spaced ladder of buy/sell orders above and below mid price. No inventory intelligence — purely mechanical.',
     idea: 'Profits from mean reversion in range-bound markets. Each grid level acts as a "buy low, sell high" pair. Dangerous in trending markets — accumulates losing positions on one side. Best for sideways price action with clear support/resistance.',
-    link: 'https://en.wikipedia.org/wiki/Grid_trading',
-    linkLabel: 'Grid Trading — Wikipedia',
+    link: 'https://www.investopedia.com/terms/g/grid-trading.asp',
+    linkLabel: 'Grid Trading — Investopedia',
   },
 }

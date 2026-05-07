@@ -95,6 +95,120 @@ function SliderInput({ value, onChange, min, max }: { value: number; onChange: (
   )
 }
 
+function PortfolioBalances({ pair, baseBalance, quoteBalance, mid, onChange }: {
+  pair: TradingPair
+  baseBalance: number
+  quoteBalance: number
+  mid: number
+  onChange: (base: number, quote: number) => void
+}) {
+  const [locked, setLocked] = useState(true)
+  const [showBaseVnd, setShowBaseVnd] = useState(false)
+
+  const baseValue = baseBalance * mid
+  const totalValue = baseValue + quoteBalance
+  const basePct = totalValue > 0 ? Math.round((baseValue / totalValue) * 100) : 50
+
+  function handleBasePctSlider(pct: number) {
+    const frac = pct / 100
+    const newBaseValue = totalValue * frac
+    const newQuote = totalValue * (1 - frac)
+    onChange(mid > 0 ? newBaseValue / mid : 0, newQuote)
+  }
+
+  function handleBaseChange(v: number) {
+    if (locked && mid > 0) {
+      const newBaseValue = v * mid
+      onChange(v, totalValue - newBaseValue)
+    } else {
+      onChange(v, quoteBalance)
+    }
+  }
+
+  function handleQuoteChange(bVnd: number) {
+    const newQuote = bVnd * 1_000_000_000
+    if (locked && mid > 0) {
+      onChange((totalValue - newQuote) / mid, newQuote)
+    } else {
+      onChange(baseBalance, newQuote)
+    }
+  }
+
+  const baseDisplay = showBaseVnd
+    ? parseFloat((baseValue / 1_000_000_000).toPrecision(6))
+    : baseBalance
+  const baseStep = showBaseVnd ? 0.01 : 0.001
+  const baseUnit = showBaseVnd ? `B ${pair.quoteAsset}` : pair.baseAsset
+
+  function handleBaseInput(v: number) {
+    if (showBaseVnd) {
+      handleBaseChange(mid > 0 ? (v * 1_000_000_000) / mid : 0)
+    } else {
+      handleBaseChange(v)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {/* Ratio slider */}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between">
+          <label className="text-[9px] text-gray-500 uppercase tracking-wider">
+            Allocation: <span className="text-green-400">{basePct}% {pair.baseAsset}</span> / <span className="text-blue-400">{100 - basePct}% {pair.quoteAsset}</span>
+            <Tooltip text="Portfolio split by value. Drag the slider to rebalance — both base and quote adjust to keep total value constant. When linked (🔒), changing one balance auto-adjusts the other." />
+          </label>
+          <label className="flex items-center gap-1 cursor-pointer">
+            <input type="checkbox" checked={locked} onChange={e => setLocked(e.target.checked)} className="accent-yellow-500 w-3 h-3" />
+            <span className="text-[9px] text-gray-500">{locked ? '🔒 linked' : '🔓 free'}</span>
+            <Tooltip text="Linked: changing one balance auto-adjusts the other to keep total portfolio value constant. Free: change each independently." />
+          </label>
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={basePct}
+          onChange={e => handleBasePctSlider(parseInt(e.target.value))}
+          className="w-full accent-green-500 h-1.5"
+        />
+        <div className="flex justify-between text-[8px] text-gray-600">
+          <span>0% {pair.baseAsset}</span>
+          <span>100% {pair.baseAsset}</span>
+        </div>
+      </div>
+
+      {/* Base balance */}
+      <Field label={`Base (${baseUnit})`} tooltip={`${pair.baseAsset} holdings. When linked, changing base auto-adjusts quote to keep total portfolio value constant.`}>
+        <div className="flex gap-1">
+          <NumInput value={baseDisplay} onChange={handleBaseInput} step={baseStep} min={0} />
+          <button
+            onClick={() => setShowBaseVnd(s => !s)}
+            className={`px-1.5 text-[9px] rounded border shrink-0 transition-colors ${showBaseVnd ? 'border-blue-500 text-blue-400' : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}
+          >
+            {showBaseVnd ? pair.baseAsset : `B${pair.quoteAsset}`}
+          </button>
+        </div>
+      </Field>
+
+      {/* Quote balance */}
+      <Field label={`Quote (B ${pair.quoteAsset})`} tooltip={`${pair.quoteAsset} holdings in billions. When linked, changing quote auto-adjusts base.`}>
+        <NumInput
+          value={parseFloat((quoteBalance / 1_000_000_000).toPrecision(6))}
+          onChange={handleQuoteChange}
+          step={0.1}
+          min={0}
+        />
+      </Field>
+
+      {/* Total value */}
+      <div className="text-[9px] text-gray-600">
+        Total: {(totalValue / 1_000_000_000).toFixed(3)} B {pair.quoteAsset}
+        <Tooltip text="Total portfolio value = (base × oracle price) + quote. This is the capital the market maker is working with." />
+      </div>
+    </div>
+  )
+}
+
 const STRATEGIES: { id: StrategyType; label: string }[] = [
   { id: 'pmm', label: 'PMM' },
   { id: 'avellaneda', label: 'Avellaneda-Stoikov' },
@@ -177,13 +291,13 @@ export function ParameterPanel({ pair, strategy, onStrategyChange, common, onCom
           )}
         </div>
 
-        <Field label={`Base Balance (${pair.baseAsset})`} tooltip={`How much base asset (${pair.baseAsset}) the market maker holds. Affects inventory skew calculations.`}>
-          <NumInput value={common.baseBalance} onChange={v => onCommonChange({ baseBalance: v })} step={0.001} min={0} />
-        </Field>
-
-        <Field label={`Quote Balance (${pair.quoteAsset})`} tooltip={`How much quote asset (${pair.quoteAsset}) the market maker holds. Together with base balance, determines inventory position.`}>
-          <NumInput value={common.quoteBalance} onChange={v => onCommonChange({ quoteBalance: v })} step={1000000} min={0} />
-        </Field>
+        <PortfolioBalances
+          pair={pair}
+          baseBalance={common.baseBalance}
+          quoteBalance={common.quoteBalance}
+          mid={common.mid}
+          onChange={(base, quote) => onCommonChange({ baseBalance: base, quoteBalance: quote })}
+        />
 
         <Field label={`Order Levels: ${common.orderLevels}`} tooltip="Number of orders on each side of the book. More levels = deeper book but more capital tied up in orders.">
           <SliderInput value={common.orderLevels} onChange={v => onCommonChange({ orderLevels: v })} min={1} max={10} />
