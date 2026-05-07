@@ -47,9 +47,11 @@ function OrderRow({ order, maxSize, side }: { order: OrderLevel; maxSize: number
 interface Props {
   result: StrategyResult
   mid: number
+  baseAsset?: string
+  quoteAsset?: string
 }
 
-export function OrderLadder({ result, mid }: Props) {
+export function OrderLadder({ result, mid, baseAsset = 'BTC', quoteAsset = 'VND' }: Props) {
   const asks = result.orders
     .filter(o => o.side === 'ask')
     .sort((a, b) => b.price - a.price)
@@ -74,9 +76,9 @@ export function OrderLadder({ result, mid }: Props) {
 
       <div className="border border-gray-800 rounded overflow-hidden">
         <div className="grid grid-cols-3 text-[10px] text-gray-500 uppercase tracking-wider px-2 py-1 border-b border-gray-800 bg-gray-900/50">
-          <span>Price (VND)</span>
-          <span className="text-right">Size (BTC)</span>
-          <span className="text-right">Total (VND)</span>
+          <span>Price ({quoteAsset})</span>
+          <span className="text-right">Size ({baseAsset})</span>
+          <span className="text-right">Total ({quoteAsset})</span>
         </div>
 
         {/* Ask padding (empty rows at top) */}

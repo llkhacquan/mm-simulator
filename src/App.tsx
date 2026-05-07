@@ -199,7 +199,7 @@ export default function App() {
         </div>
 
         <aside className="w-80 shrink-0 border-l border-gray-800 p-3 overflow-y-auto">
-          <OrderLadder result={result} mid={common.mid} />
+          <OrderLadder result={result} mid={common.mid} baseAsset={pair.baseAsset} quoteAsset={pair.quoteAsset} />
         </aside>
       </div>
     </div>

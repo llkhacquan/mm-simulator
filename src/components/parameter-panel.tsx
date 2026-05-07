@@ -1,9 +1,9 @@
-import React, { useState } from 'react'
-import ReactDOM from 'react-dom'
+import { useState } from 'react'
 import type { StrategyType, CommonParams } from '../strategies/types'
 import { STRATEGY_INFO } from '../strategies/types'
 import type { LivePriceConfig, LivePriceState } from '../hooks/use-live-price'
 import type { TradingPair } from '../pairs'
+import { Tooltip } from './tooltip'
 
 const INTERVAL_OPTIONS = [
   { label: '1s', ms: 1000 },
@@ -21,37 +21,6 @@ interface Props {
   livePriceConfig: LivePriceConfig
   onLivePriceConfigChange: (p: Partial<LivePriceConfig>) => void
   livePriceState: LivePriceState
-}
-
-function Tooltip({ text }: { text: string }) {
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
-  const ref = React.useRef<HTMLSpanElement>(null)
-
-  function show() {
-    if (!ref.current) return
-    const rect = ref.current.getBoundingClientRect()
-    setPos({ x: rect.right + 8, y: rect.top })
-  }
-
-  return (
-    <span className="inline-block ml-1">
-      <span
-        ref={ref}
-        className="cursor-help text-gray-500 hover:text-blue-400 text-xs font-bold"
-        onMouseEnter={show}
-        onMouseLeave={() => setPos(null)}
-      >ⓘ</span>
-      {pos && ReactDOM.createPortal(
-        <span
-          className="fixed z-[9999] w-64 p-2.5 bg-gray-800 border border-gray-600 rounded text-xs text-gray-300 leading-relaxed shadow-xl"
-          style={{ left: pos.x, top: pos.y }}
-        >
-          {text}
-        </span>,
-        document.body
-      )}
-    </span>
-  )
 }
 
 function Field({ label, tooltip, children }: { label: string; tooltip?: string; children: React.ReactNode }) {
@@ -258,7 +227,7 @@ export function ParameterPanel({ pair, strategy, onStrategyChange, common, onCom
               className="accent-blue-500"
             />
             <span className="text-xs text-gray-300">Auto-fetch from Binance</span>
-            <Tooltip text="Fetches BTC/USDT from Binance and multiplies by USD/VND rate to get BTC-VND price. Updates the oracle price automatically." />
+            <Tooltip text={`Fetches ${pair.baseAsset}/USDT from Binance and multiplies by USD/VND rate to get ${pair.id} price. Updates the oracle price automatically.`} />
           </label>
 
           {livePriceConfig.enabled && (
@@ -275,7 +244,7 @@ export function ParameterPanel({ pair, strategy, onStrategyChange, common, onCom
                 ))}
               </div>
 
-              <Field label="USD/VND Rate" tooltip="Exchange rate used to convert BTC/USDT to BTC/VND. Approximate rate — adjust to match your preferred source.">
+              <Field label="USD/VND Rate" tooltip="Exchange rate used to convert USDT to VND. Approximate rate — adjust to match your preferred source.">
                 <NumInput value={livePriceConfig.usdVndRate} onChange={v => onLivePriceConfigChange({ usdVndRate: v })} step={100} min={1} />
               </Field>
 
@@ -284,7 +253,7 @@ export function ParameterPanel({ pair, strategy, onStrategyChange, common, onCom
               )}
               {livePriceState.price && (
                 <span className="text-xs text-gray-500">
-                  BTC/USDT: {Math.round(livePriceState.price / livePriceConfig.usdVndRate).toLocaleString()} → {livePriceState.price.toLocaleString()} VND
+                  {pair.baseAsset}/USDT: {Math.round(livePriceState.price / livePriceConfig.usdVndRate).toLocaleString()} → {livePriceState.price.toLocaleString()} VND
                 </span>
               )}
             </>

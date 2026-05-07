@@ -12,7 +12,10 @@ interface Tick {
 const MAX_TICKS = 720
 
 function fmtPrice(n: number): string {
-  return (n / 1_000_000).toFixed(1) + 'M'
+  if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(2) + 'B'
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M'
+  if (n >= 1_000) return (n / 1_000).toFixed(0) + 'K'
+  return n.toFixed(0)
 }
 
 interface Props {
@@ -30,6 +33,7 @@ export function PriceChart({ mid, bestBid, bestAsk, pairId }: Props) {
   useEffect(() => {
     if (prevPairRef.current !== pairId) {
       ticksRef.current = []
+      setTicks([])
       prevPairRef.current = pairId
     }
   }, [pairId])
