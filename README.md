@@ -1,73 +1,51 @@
-# React + TypeScript + Vite
+# MM Simulator
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interactive market making strategy simulator with live price feeds. Visualize how different MM algorithms place orders on a book given your portfolio, risk parameters, and real-time oracle prices.
 
-Currently, two official plugins are available:
+**Live demo:** https://llkhacquan.github.io/mm-simulator/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Strategies
 
-## React Compiler
+### Pure Market Making (PMM)
+Fixed-spread quoting with inventory skew. Places symmetric bid/ask orders around a reference price, adjusts sizes to rebalance inventory toward a target allocation. Simple, predictable, full control over spreads.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Avellaneda-Stoikov
+Optimal market making under inventory risk (2008 paper). Spreads widen automatically with volatility and inventory exposure. The reservation price shifts away from mid to discourage accumulation. Best for volatile markets.
 
-## Expanding the ESLint configuration
+### Grid Trading
+Equal-spaced ladder of buy/sell orders. No inventory intelligence — purely mechanical. Profits from mean reversion in range-bound markets.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Features
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- **Live price feed** — BTC/ETH/SOL from Binance × configurable USD/VND rate
+- **Order book visualization** — vertical table with depth bars, spread row
+- **Price chart** — real-time tick history with bid/ask reference lines
+- **Inventory skew curve** — PMM bid/ask adjustment ratios vs portfolio allocation
+- **Portfolio controls** — allocation slider with linked/free balance mode
+- **Basis points** — spread inputs in bps (100 bps = 1%)
+- **Shareable URLs** — all params encoded in query string
+- **Persistent state** — localStorage survives refresh
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Pairs
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Pair | Binance Source | Default Oracle |
+|------|---------------|----------------|
+| BTC-VND | BTCUSDT × USD/VND | ~2.14B VND |
+| ETH-VND | ETHUSDT × USD/VND | ~47M VND |
+| SOL-VND | SOLUSDT × USD/VND | ~4.3M VND |
+
+## Dev
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production build → dist/
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Deploy
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Pushes to `main` auto-deploy to GitHub Pages via Actions.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Tech
+
+Vite + React + TypeScript + Tailwind CSS + Recharts. No backend — all calculations are pure client-side math.
